@@ -682,6 +682,34 @@ class ApicurioIntegrationSpec extends AnyFlatSpec with Matchers with BeforeAndAf
       client.close()
   }
 
+  it should "keep the version of a schema that sends a reference twice, which the registry stores once" taggedAs IntegrationTest in {
+    assumeApicurioAvailable()
+
+    val client   = new ApicurioClient(registryUrl, keycloakConfig, testLogger)
+    val suffix   = System.currentTimeMillis
+    val leafId   = s"RepeatLeaf$suffix"
+    val parentId = s"RepeatParent$suffix"
+    val leaf     = s"""{"type":"record","name":"$leafId","namespace":"com.example","fields":[]}"""
+    val parent   =
+      s"""{"type":"record","name":"$parentId","namespace":"com.example",
+         |"fields":[{"name":"leaf","type":"com.example.$leafId"}]}""".stripMargin
+    val leafRef  = ApicurioModels.ContentReference(Some(testGroupId), leafId, Some("1"), s"com.example.$leafId")
+    val level    = ApicurioModels.CompatibilityLevel.Backward
+
+    def publishParent() =
+      client.publish(testGroupId, parentId, ArtifactType.Avro, parent, "avsc", level, List(leafRef, leafRef))
+
+    try {
+      client.createArtifact(testGroupId, leafId, ArtifactType.Avro, leaf, "avsc") shouldBe a[Right[_, _]]
+      publishParent() should matchPattern { case Right(_: PublishOutcome.Created) => }
+      client.getVersionReferences(testGroupId, parentId, "1") shouldBe Right(List(leafRef))
+
+      publishParent() should matchPattern { case Right(_: PublishOutcome.Unchanged) => }
+      client.getLatestVersion(testGroupId, parentId).map(_.version) shouldBe Right("1")
+    } finally
+      client.close()
+  }
+
   behavior of "ApicurioClient - Reference Comparison"
 
   it should "match references in any order, with an absent group read as the default group" in {
@@ -698,6 +726,12 @@ class ApicurioIntegrationSpec extends AnyFlatSpec with Matchers with BeforeAndAf
     ApicurioClient.sameReferences(List(leaf), List(leaf.copy(version = Some("4")))) shouldBe false
     ApicurioClient.sameReferences(List(leaf), List(leaf.copy(name = "com.example.Other"))) shouldBe false
     ApicurioClient.sameReferences(List(leaf), Nil) shouldBe false
+  }
+
+  it should "count a reference sent twice once, as the registry stores it once" in {
+    val leaf = ApicurioModels.ContentReference(Some(testGroupId), "Leaf", Some("3"), "com.example.Leaf")
+
+    ApicurioClient.sameReferences(List(leaf), List(leaf, leaf)) shouldBe true
   }
 
   behavior of "End-to-End Workflow"

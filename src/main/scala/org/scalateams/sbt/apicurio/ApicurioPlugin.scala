@@ -568,20 +568,6 @@ object ApicurioPlugin extends AutoPlugin {
                     // Unexpected artifact not found error
                     log.error(s"✗ Failed: $artifactId - Unexpected artifact not found error")
                     state.copy(failed = state.failed + 1)
-                  case Left(_: ApicurioError.IncompatibleSchema)     =>
-                    // Schema unchanged - fetch current version for references
-                    val updatedVersions = client.getLatestVersion(validGroupId, artifactId) match {
-                      case Right(versionMeta) =>
-                        log.debug(s"- Unchanged: $artifactId (version ${versionMeta.version})")
-                        state.publishedVersions + (artifactId -> versionMeta.version)
-                      case Left(_)            =>
-                        log.debug(s"- Unchanged: $artifactId")
-                        state.publishedVersions
-                    }
-                    state.copy(
-                      publishedVersions = updatedVersions,
-                      unchanged = state.unchanged + 1
-                    )
                   case Left(err)                                     =>
                     log.error(s"✗ Failed: $artifactId - ${err.message}")
                     state.copy(failed = state.failed + 1)

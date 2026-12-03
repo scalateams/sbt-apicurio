@@ -40,8 +40,8 @@ object ApicurioClient {
   /** The group Apicurio assumes when a reference names none. */
   private val DefaultGroup = "default"
 
-  /** Whether two lists hold the same references: in any order, with an absent group read as the default group. Each
-    * reference counts once, and its name is compared too.
+  /** Whether two lists hold the same references: in any order, with an absent group read as the default group, and with
+    * names compared too. Each reference counts once, as the registry stores a reference sent twice only once.
     */
   private[apicurio] def sameReferences(stored: List[ContentReference], sent: List[ContentReference]): Boolean = {
     def key(ref: ContentReference) = ref.copy(groupId = ref.groupId.orElse(Some(DefaultGroup)))
@@ -499,7 +499,7 @@ class ApicurioClient(
           val referencesChanged = !ApicurioClient.sameReferences(existingReferences, references)
 
           if (!contentChanged && !referencesChanged) {
-            logger.info(s"Schema unchanged: $groupId:$artifactId (version ${latestVersion.version})")
+            logger.debug(s"Schema unchanged: $groupId:$artifactId (version ${latestVersion.version})")
             Right(PublishOutcome.Unchanged(latestVersion))
           } else {
             if (contentChanged) logger.debug(s"Content changed for $artifactId")
