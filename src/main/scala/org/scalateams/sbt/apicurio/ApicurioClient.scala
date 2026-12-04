@@ -40,8 +40,8 @@ object ApicurioClient {
   /** The group Apicurio assumes when a reference names none. */
   private val DefaultGroup = "default"
 
-  /** Whether two lists hold the same references: in any order, with an absent group read as the default group, and with
-    * names compared too. Each reference counts once, as the registry stores a reference sent twice only once.
+  /** Whether two lists hold the same references, names included, in any order and with an absent group read as the
+    * default. As in the registry, a repeat counts once; a reference without a version never matches a stored one.
     */
   private[apicurio] def sameReferences(stored: List[ContentReference], sent: List[ContentReference]): Boolean = {
     def key(ref: ContentReference) = ref.copy(groupId = ref.groupId.orElse(Some(DefaultGroup)))
@@ -136,6 +136,7 @@ class ApicurioClient(
         response.body match {
           case Right(version)                           => Right(version)
           case Left(_) if response.code.code == 404     =>
+            // The registry also answers 404 when the artifact has no enabled version
             Left(ApicurioError.ArtifactNotFound(groupId, artifactId))
           case Left(DeserializationException(_, error)) =>
             Left(ApicurioError.ParseError(s"Failed to parse latest version: ${error.getMessage}"))
@@ -171,6 +172,7 @@ class ApicurioClient(
         response.body match {
           case Right(references)                        => Right(references)
           case Left(_) if response.code.code == 404     =>
+            // The registry also answers 404 when the artifact itself is missing
             Left(ApicurioError.VersionNotFound(groupId, artifactId, version))
           case Left(DeserializationException(_, error)) =>
             Left(ApicurioError.ParseError(s"Failed to parse references: ${error.getMessage}"))

@@ -564,10 +564,6 @@ object ApicurioPlugin extends AutoPlugin {
                       publishedVersions = state.publishedVersions + (artifactId -> versionMeta.version),
                       unchanged = state.unchanged + 1
                     )
-                  case Left(_: ApicurioError.ArtifactNotFound)       =>
-                    // Unexpected artifact not found error
-                    log.error(s"✗ Failed: $artifactId - Unexpected artifact not found error")
-                    state.copy(failed = state.failed + 1)
                   case Left(err)                                     =>
                     log.error(s"✗ Failed: $artifactId - ${err.message}")
                     state.copy(failed = state.failed + 1)
