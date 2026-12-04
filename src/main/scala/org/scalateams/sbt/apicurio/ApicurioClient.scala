@@ -512,8 +512,10 @@ class ApicurioClient(
               case Right(true)  =>
                 createVersion(groupId, artifactId, content, fileExtension, references).map(PublishOutcome.Updated)
               case Right(false) =>
+                // Also when the check answered with an error other than 404, or with nothing readable
                 Left(ApicurioError.IncompatibleSchema(groupId, artifactId, "Compatibility check failed"))
               case Left(err)    =>
+                // Only if the check couldn't be made (e.g. no connection); the registry applies its rules on create
                 logger.warn(s"Compatibility check failed, proceeding anyway: ${err.message}")
                 createVersion(groupId, artifactId, content, fileExtension, references).map(PublishOutcome.Updated)
             }

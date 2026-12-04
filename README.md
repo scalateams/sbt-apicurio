@@ -306,6 +306,8 @@ apicurioPullDependencies := Seq(
 )
 ```
 
+`latest` is the newest version, as the registry's `latest` branch gives it.
+
 **Note:** The `schema` helper method is used instead of the `%` operator to avoid conflicts with SBT's built-in library dependency operators.
 
 Schemas are automatically pulled before compilation starts:
