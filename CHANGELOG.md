@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **"latest" is the newest version.** It was the maximum of the first page of versions (the oldest 20), compared as strings, so it stopped at version 9. It now comes from the registry's `latest` branch, which Apicurio Registry 3.x has (the plugin already requires 3.x). This affects change detection, the versions that references point to, and `apicurioPull` with version `latest`.
+- **A schema with references no longer gets a new version on every publish.** The references stored with the latest version are now compared with the ones being sent, in any order and with an absent group read as the default group. A reference sent twice counts once, as the registry stores it once.
+- **An unchanged schema is logged and counted as unchanged.** `publishSchema` returns the same value for an unchanged schema as for an updated one, so the publish task logged it as "✓ Updated" and counted it as published. The task now uses the new `publish`, which returns a `PublishOutcome` (`Created`, `Updated` or `Unchanged`). `publishSchema` keeps its signature. Each unchanged schema is logged once: the client's own "Schema unchanged" line is now at debug level.
+- **A schema that fails the compatibility check fails the publish.** The publish task counted it as unchanged and passed, so the new schema was never published. It is now logged as an error and counted as failed, like a schema the registry itself rejects. The check fails when the registry reports the schema as incompatible, or when its answer is an error other than 404 or can't be read. If the check can't be made at all, for example when the registry can't be reached, the publish warns and goes on to create the version, as before. The registry then applies any compatibility rule it has.
+
+### Upgrading
+
+- The first publish after upgrading can create one more version of a schema with references, when its stored references point to an older version of a dependency. After that, unchanged schemas keep their version.
+- **`apicurioPublish` now fails when a schema fails the compatibility check.** It used to count the schema as unchanged and pass, so a build that passed before can now fail.
+
 ## [0.2.0] - 2025-11-17
 
 ### Added
