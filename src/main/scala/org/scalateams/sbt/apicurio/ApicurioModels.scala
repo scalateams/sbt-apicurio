@@ -120,6 +120,7 @@ object ApicurioModels {
 
   object ContentReference {
     given Encoder[ContentReference] = deriveEncoder[ContentReference]
+    given Decoder[ContentReference] = deriveDecoder[ContentReference]
   }
 
   case class CreateVersionRequest(
@@ -149,6 +150,19 @@ object ApicurioModels {
 
   object VersionMetadata {
     given Decoder[VersionMetadata] = deriveDecoder[VersionMetadata]
+  }
+
+  /** What a publish did: created the artifact, added a version, or found the latest version already current. */
+  enum PublishOutcome {
+    case Created(response: CreateArtifactResponse)
+    case Updated(added: VersionMetadata)
+    case Unchanged(current: VersionMetadata)
+
+    def version: VersionMetadata = this match {
+      case Created(response)  => response.version
+      case Updated(added)     => added
+      case Unchanged(current) => current
+    }
   }
 
   case class ApicurioDependency(
